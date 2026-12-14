@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js",
+    "dev": "nodemon --ignore debug_response.json server.js",
     "seed": "node data/seedRemedies.js"
   },
   "dependencies": {
