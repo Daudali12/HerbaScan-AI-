@@ -11,6 +11,7 @@ const CONDITIONS = [
   'Healthy Skin',
 ];
 const MAX_IMAGE_BASE64_LENGTH = 3_500_000;
+const ANALYSIS_TIMEOUT_MS = 60_000;
 const PLACEHOLDER_API_KEYS = new Set([
   'your_gemini_api_key_here',
   'your_google_ai_studio_api_key_here',
@@ -104,7 +105,10 @@ const analyzeFaceImages = async (images) => {
   }
 
   if (!client) {
-    client = new GoogleGenAI({ apiKey });
+    client = new GoogleGenAI({
+      apiKey,
+      httpOptions: { timeout: ANALYSIS_TIMEOUT_MS },
+    });
   }
 
   const prompt = [
@@ -144,9 +148,16 @@ const analyzeFaceImages = async (images) => {
       },
     });
   } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    const isTimeout =
+      error?.name === 'TimeoutError' ||
+      error?.name === 'AbortError' ||
+      /\btime(?:d?\s*out|out)\b/i.test(errorMessage);
     const wrappedError = createError(
-      502,
-      'Gemini skin analysis is temporarily unavailable.'
+      isTimeout ? 504 : 502,
+      isTimeout
+        ? 'Gemini analysis timed out. Please retry with clear photos and a stable connection.'
+        : 'Gemini skin analysis is temporarily unavailable.'
     );
     wrappedError.cause = error;
     throw wrappedError;

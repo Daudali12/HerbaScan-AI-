@@ -49,7 +49,11 @@ export default function ScanDashboard() {
     setShowConfirm(false);
 
     try {
-      const { data } = await api.post('/prescriptions/analyze', { images });
+      const { data } = await api.post(
+        '/prescriptions/analyze',
+        { images },
+        { timeout: 70_000 }
+      );
       setAnalysis(data);
 
       if (!data.faceDetected) {
@@ -61,7 +65,10 @@ export default function ScanDashboard() {
         setShowConfirm(true);
       }
     } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Could not analyze these images. Please try again.');
+      const message = requestError.code === 'ECONNABORTED' || requestError.code === 'ETIMEDOUT'
+        ? 'Skin analysis took too long to respond. Check your connection and try again.'
+        : requestError.response?.data?.message || 'Could not analyze these images. Please try again.';
+      setError(message);
     } finally {
       setAnalyzing(false);
     }
