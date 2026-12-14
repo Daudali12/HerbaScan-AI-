@@ -25,34 +25,38 @@ const addMonths = (date, months) => {
   return result;
 };
 
-const analyzeFace = async (req, res) => {
-  const images = req.body && req.body.images;
-  const angles = ['top', 'left', 'right', 'bottom'];
-
-  if (
-    !images ||
-    typeof images !== 'object' ||
-    Array.isArray(images) ||
-    angles.some((angle) => typeof images[angle] !== 'string' || !images[angle])
-  ) {
-    throw createError(400, 'JPEG images for top, left, right, and bottom angles are required.');
-  }
-
-  let result;
+const analyzeFace = async (req, res, next) => {
   try {
-    result = await analyzeFaceImages(images);
-  } catch (error) {
-    const exactMessage =
-      error && error.cause instanceof Error
-        ? error.cause.message
-        : error instanceof Error
-          ? error.message
-          : String(error);
-    console.error('Prescription face analysis failed:', exactMessage);
-    throw error;
-  }
+    const images = req.body && req.body.images;
+    const angles = ['top', 'left', 'right', 'bottom'];
 
-  return res.json(result);
+    if (
+      !images ||
+      typeof images !== 'object' ||
+      Array.isArray(images) ||
+      angles.some((angle) => typeof images[angle] !== 'string' || !images[angle])
+    ) {
+      throw createError(400, 'JPEG images for top, left, right, and bottom angles are required.');
+    }
+
+    const result = await analyzeFaceImages(images);
+    return res.json(result);
+  } catch (error) {
+    if (!Number.isInteger(error?.statusCode) || error.statusCode >= 500) {
+      const exactMessage =
+        error?.cause instanceof Error
+          ? error.cause.message
+          : error instanceof Error
+            ? error.message
+            : String(error);
+      console.error('Prescription face analysis failed:', {
+        statusCode: error?.statusCode || 500,
+        providerStatus: error?.providerStatus || null,
+        message: exactMessage,
+      });
+    }
+    return next(error);
+  }
 };
 
 const generatePrescription = async (req, res) => {

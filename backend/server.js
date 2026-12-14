@@ -34,7 +34,10 @@ app.use((error, req, res, next) => {
 
   let statusCode = error.statusCode || error.status || 500;
   let message =
-    statusCode < 500 || statusCode === 502 || statusCode === 504
+    statusCode < 500 ||
+    statusCode === 502 ||
+    statusCode === 503 ||
+    statusCode === 504
       ? error.message
       : 'Internal server error.';
 

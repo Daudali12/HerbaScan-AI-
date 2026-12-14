@@ -1,6 +1,9 @@
 const { GoogleGenAI, Type } = require('@google/genai');
 
-const MODEL = 'gemini-3.8-flash';
+const MODEL = 'gemini-3.5-flash-lite';
+const FALLBACK_MODEL = 'gemini-2.5-flash-lite';
+const MAX_RETRIES = 2;
+const RETRY_DELAY_MS = 1_500;
 const ANGLES = ['top', 'left', 'right', 'bottom'];
 const CONDITIONS = [
   'Acne',
@@ -27,6 +30,58 @@ let client;
 
 const createError = (statusCode, message) =>
   Object.assign(new Error(message), { statusCode });
+
+const getProviderStatus = (error) => {
+  const rawStatus =
+    error?.status ??
+    error?.statusCode ??
+    error?.response?.status ??
+    error?.error?.code;
+  const status = Number(rawStatus);
+  return Number.isInteger(status) && status >= 100 && status <= 599
+    ? status
+    : null;
+};
+
+const isTransientProviderError = (error) => {
+  const status = getProviderStatus(error);
+  if (status === 429 || status === 503) return true;
+
+  const details = [
+    error?.code,
+    error?.statusText,
+    error?.message,
+    error?.error?.status,
+    error?.error?.message,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toUpperCase();
+
+  return /\bUNAVAILABLE\b|HIGH[\s_-]*DEMAND|RESOURCE_EXHAUSTED|(?:HTTP|STATUS)\s*(?:429|503)\b/.test(
+    details
+  );
+};
+
+const generateContentWithRetries = async (model, request) => {
+  let retryCount = 0;
+
+  while (true) {
+    try {
+      return await client.models.generateContent({ model, ...request });
+    } catch (error) {
+      if (!isTransientProviderError(error) || retryCount >= MAX_RETRIES) {
+        throw error;
+      }
+
+      retryCount += 1;
+      console.warn(
+        `Gemini model ${model} is busy; retry ${retryCount}/${MAX_RETRIES} in ${RETRY_DELAY_MS}ms.`
+      );
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    }
+  }
+};
 
 const extractJpegBase64 = (value, angle) => {
   const match =
@@ -122,44 +177,68 @@ const analyzeFaceImages = async (images) => {
     'Return only the requested JSON. This is a non-diagnostic visual estimate, not medical advice.',
   ].join(' ');
 
-  let response;
-  try {
-    response = await client.models.generateContent({
-      model: MODEL,
-      contents: [
-        {
-          role: 'user',
-          parts: [{ text: prompt }, ...imageParts],
-        },
-      ],
-      config: {
-        responseMimeType: 'application/json',
-        temperature: 0.2,
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            faceDetected: { type: Type.BOOLEAN },
-            detectedIllness: { type: Type.STRING, enum: CONDITIONS },
-            confidence: { type: Type.NUMBER, minimum: 0, maximum: 1 },
-            observations: { type: Type.STRING },
-          },
-          required: ['faceDetected', 'detectedIllness', 'confidence', 'observations'],
-        },
+  const request = {
+    contents: [
+      {
+        role: 'user',
+        parts: [{ text: prompt }, ...imageParts],
       },
-    });
+    ],
+    config: {
+      responseMimeType: 'application/json',
+      temperature: 0.2,
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          faceDetected: { type: Type.BOOLEAN },
+          detectedIllness: { type: Type.STRING, enum: CONDITIONS },
+          confidence: { type: Type.NUMBER, minimum: 0, maximum: 1 },
+          observations: { type: Type.STRING },
+        },
+        required: ['faceDetected', 'detectedIllness', 'confidence', 'observations'],
+      },
+    },
+  };
+
+  let response;
+  let usedModel = MODEL;
+  try {
+    try {
+      response = await generateContentWithRetries(MODEL, request);
+    } catch (primaryError) {
+      if (!FALLBACK_MODEL || !isTransientProviderError(primaryError)) {
+        throw primaryError;
+      }
+
+      usedModel = FALLBACK_MODEL;
+      console.warn(
+        `Gemini model ${MODEL} remains overloaded; switching to ${FALLBACK_MODEL}.`
+      );
+      response = await generateContentWithRetries(FALLBACK_MODEL, request);
+    }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     const isTimeout =
       error?.name === 'TimeoutError' ||
       error?.name === 'AbortError' ||
       /\btime(?:d?\s*out|out)\b/i.test(errorMessage);
+    const isOverloaded = isTransientProviderError(error);
+    const providerStatus = getProviderStatus(error);
     const wrappedError = createError(
-      isTimeout ? 504 : 502,
+      isTimeout ? 504 : isOverloaded ? 503 : 502,
       isTimeout
         ? 'Gemini analysis timed out. Please retry with clear photos and a stable connection.'
-        : 'Gemini skin analysis is temporarily unavailable.'
+        : isOverloaded
+          ? 'Gemini is experiencing high demand. Please retry shortly.'
+          : 'Gemini skin analysis is temporarily unavailable.'
     );
+    wrappedError.providerStatus = providerStatus;
     wrappedError.cause = error;
+    console.error('Gemini analysis provider request failed:', {
+      model: usedModel,
+      providerStatus,
+      message: errorMessage,
+    });
     throw wrappedError;
   }
 
@@ -182,7 +261,7 @@ const analyzeFaceImages = async (images) => {
 
   if (process.env.NODE_ENV !== 'production') {
     const debugResponse = {
-      model: MODEL,
+      model: usedModel,
       generatedAt: new Date().toISOString(),
       result,
     };
