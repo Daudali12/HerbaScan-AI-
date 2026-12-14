@@ -1,6 +1,6 @@
 const { GoogleGenAI, Type } = require('@google/genai');
 
-const MODEL = 'gemini-3.5-flash-lite';
+const MODEL = 'gemini-3.8-flash';
 const ANGLES = ['top', 'left', 'right', 'bottom'];
 const CONDITIONS = [
   'Acne',
@@ -10,7 +10,7 @@ const CONDITIONS = [
   'Dry Skin',
   'Healthy Skin',
 ];
-const MAX_IMAGE_BASE64_LENGTH = 1_500_000;
+const MAX_IMAGE_BASE64_LENGTH = 3_500_000;
 const PLACEHOLDER_API_KEYS = new Set([
   'your_gemini_api_key_here',
   'your_google_ai_studio_api_key_here',
@@ -108,13 +108,14 @@ const analyzeFaceImages = async (images) => {
   }
 
   const prompt = [
-    'Carefully inspect the TOP/FRONT, LEFT, RIGHT, and BOTTOM images individually, then compare all four angles. Do not overlook mild, early, or localized visible signs that appear in only one clear angle.',
-    'First determine whether a clear human face is visible. If no clear face is visible, set faceDetected to false, detectedIllness to "Healthy Skin", confidence to 0, and put a helpful retake instruction in observations.',
-    'For a visible face, look carefully for mild or early acne signs such as small blemishes or clogged pores; dry skin signs such as fine flaking, scaling, or rough texture; visible darker spots or uneven pigmentation; rosacea-like redness; and eczema-like dry or irritated patches.',
-    'Choose exactly one primary visible appearance category: Acne, Eczema, Dark Spots, Rosacea, Dry Skin, or Healthy Skin. If a subtle but visible sign is present, choose the closest matching category and lower confidence when uncertain. Do not invent signs or infer a condition from image artifacts.',
-    'Only choose "Healthy Skin" when the face is clear and sufficiently visible in all four angles and there are no visible blemishes, redness, dryness or flaking, or spots/discoloration.',
-    'This is a non-diagnostic visual estimate, not a medical diagnosis. Do not infer identity, age, ethnicity, cause, or anything not visibly supported.',
-    'Return only the requested JSON. Keep observations neutral and concise, in 1–2 sentences.',
+    'Act as a detailed visual skincare observer, not a clinician. Describe visible appearance only; do not diagnose, infer causes, or make claims beyond the images.',
+    'Inspect the forehead, both cheeks, nose, and chin closely in each of the TOP/FRONT, LEFT, RIGHT, and BOTTOM views. Compare all four angles and look for even minor or subtle signs, including small dots and localized changes. Do not overlook a sign because it appears in only one clear view.',
+    'Classify visible signs using these categories: pimples, whiteheads, blackheads, bumps, or clogged pores -> "Acne"; dark spots, dots, hyperpigmentation, post-acne marks, or uneven patches -> "Dark Spots"; redness, flushing, or visible irritation -> "Rosacea"; flaky, rough, dull, or dehydrated patches -> "Dry Skin"; inflamed, itchy-looking, scaly, or cracked patches -> "Eczema".',
+    'Before assigning detectedIllness, use observations to list the exact facial area or areas and the specific visual signs noticed. Be concrete and concise, for example: "Minor dark spots on left cheek and mild redness near nose." If no signs are visible, state which areas were clearly inspected.',
+    'Select the single best matching primary category when signs are visible. If different signs are present, choose the most visually prominent category and mention other visible signs in observations. Lower confidence for subtle or uncertain findings; do not invent findings or treat image noise, shadows, or compression artifacts as skin signs.',
+    'Do NOT default to `Healthy Skin` if any visible spots, dots, blemishes, redness, or dryness are present. Only return `Healthy Skin` when the skin across all 4 angles is genuinely clear and even-toned.',
+    'First confirm that a clear human face is visible. If no clear face is visible, set faceDetected to false, detectedIllness to "Healthy Skin", confidence to 0, and provide a helpful retake instruction in observations.',
+    'Return only the requested JSON. This is a non-diagnostic visual estimate, not medical advice.',
   ].join(' ');
 
   let response;
@@ -129,6 +130,7 @@ const analyzeFaceImages = async (images) => {
       ],
       config: {
         responseMimeType: 'application/json',
+        temperature: 0.2,
         responseSchema: {
           type: Type.OBJECT,
           properties: {
@@ -159,8 +161,36 @@ const analyzeFaceImages = async (images) => {
     const responseText = response.text.trim();
     const fencedJson = responseText.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
     result = JSON.parse(fencedJson ? fencedJson[1].trim() : responseText);
-  } catch {
+  } catch (error) {
+    console.error(
+      'Could not parse Gemini skin analysis response:',
+      error instanceof Error ? error.message : String(error)
+    );
     throw createError(502, 'Gemini returned an unreadable skin analysis response.');
+  }
+
+  if (process.env.NODE_ENV !== 'production') {
+    const debugResponse = {
+      model: MODEL,
+      generatedAt: new Date().toISOString(),
+      result,
+    };
+
+    try {
+      const fs = require('fs');
+      const path = require('path');
+      fs.writeFileSync(
+        path.join(__dirname, '..', 'debug_response.json'),
+        `${JSON.stringify(debugResponse, null, 2)}\n`
+      );
+    } catch (error) {
+      console.warn(
+        'Could not write debug_response.json:',
+        error instanceof Error ? error.message : String(error)
+      );
+    }
+
+    console.log('Gemini analysis response:', JSON.stringify(debugResponse));
   }
 
   return validateResult(result);

@@ -89,7 +89,7 @@ export default function FaceCamera({ onImagesChange }) {
       return;
     }
 
-    const maxDimension = 512;
+    const maxDimension = 1024;
     const scale = Math.min(1, maxDimension / Math.max(video.videoWidth, video.videoHeight));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(video.videoWidth * scale);
@@ -104,7 +104,7 @@ export default function FaceCamera({ onImagesChange }) {
     context.drawImage(video, 0, 0, canvas.width, canvas.height);
     const nextCaptures = {
       ...captures,
-      [activeAngle]: canvas.toDataURL('image/jpeg', 0.75),
+      [activeAngle]: canvas.toDataURL('image/jpeg', 0.9),
     };
     setCaptures(nextCaptures);
     onImagesChange(nextCaptures);
