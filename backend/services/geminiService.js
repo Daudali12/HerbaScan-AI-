@@ -83,6 +83,27 @@ const generateContentWithRetries = async (model, request) => {
   }
 };
 
+const generateAnalysisWithFallback = async (request) => {
+  try {
+    return {
+      response: await generateContentWithRetries(MODEL, request),
+      model: MODEL,
+    };
+  } catch (primaryError) {
+    if (!FALLBACK_MODEL || !isTransientProviderError(primaryError)) {
+      throw primaryError;
+    }
+
+    console.warn(
+      `Gemini model ${MODEL} remains overloaded; switching to ${FALLBACK_MODEL}.`
+    );
+    return {
+      response: await generateContentWithRetries(FALLBACK_MODEL, request),
+      model: FALLBACK_MODEL,
+    };
+  }
+};
+
 const extractJpegBase64 = (value, angle) => {
   const match =
     typeof value === 'string' &&
@@ -141,6 +162,33 @@ const validateResult = (value) => {
   };
 };
 
+const parseAnalysisResponse = (response) => {
+  if (typeof response.text !== 'string') {
+    throw createError(502, 'Gemini returned an unreadable skin analysis response.');
+  }
+
+  const responseText = response.text.trim();
+  const fencedJson = responseText.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+
+  try {
+    return JSON.parse(fencedJson ? fencedJson[1].trim() : responseText);
+  } catch (error) {
+    console.error(
+      'Could not parse Gemini skin analysis response:',
+      error instanceof Error ? error.message : String(error)
+    );
+    throw createError(502, 'Gemini returned an unreadable skin analysis response.');
+  }
+};
+
+const hasDetailedHealthyEvidence = (observations) =>
+  !/\bprominent\b/i.test(observations) &&
+  /\bforehead\b/i.test(observations) &&
+  /\bcheeks?\b/i.test(observations) &&
+  /\bnose\b/i.test(observations) &&
+  /\bchin\b/i.test(observations) &&
+  /\bblackheads?|black dots?|pores?\b/i.test(observations);
+
 const analyzeFaceImages = async (images) => {
   if (!images || typeof images !== 'object' || Array.isArray(images)) {
     throw createError(400, 'Four face images are required.');
@@ -172,7 +220,8 @@ const analyzeFaceImages = async (images) => {
     'Classify visible signs using these categories: pimples, whiteheads, blackheads, bumps, or clogged pores -> "Acne"; dark spots, dots, hyperpigmentation, post-acne marks, or uneven patches -> "Dark Spots"; redness, flushing, or visible irritation -> "Rosacea"; flaky, rough, dull, or dehydrated patches -> "Dry Skin"; inflamed, itchy-looking, scaly, or cracked patches -> "Eczema".',
     'Before assigning detectedIllness, use observations to list the exact facial area or areas and the specific visual signs noticed. Be concrete and concise, for example: "Minor dark spots on left cheek and mild redness near nose." If no signs are visible, state which areas were clearly inspected.',
     'Select the single best matching primary category when signs are visible. If different signs are present, choose the most visually prominent category and mention other visible signs in observations. Lower confidence for subtle or uncertain findings; do not invent findings or treat image noise, shadows, or compression artifacts as skin signs.',
-    'Do NOT default to `Healthy Skin` if any visible spots, dots, blemishes, redness, or dryness are present. Only return `Healthy Skin` when the skin across all 4 angles is genuinely clear and even-toned.',
+    'Treat Healthy Skin as a strict conclusion, not a default. There is no "prominent" threshold: small visible dots, blackheads, spots, or blemishes count. Inspect the nose and cheeks especially for tiny black dots or blackheads. Do NOT default to Healthy Skin if any visible spots, dots, blemishes, redness, or dryness are present.',
+    'For a Healthy Skin result, observations must explicitly mention the forehead, cheeks, nose, and chin, and say whether blackheads/black dots or visible pores were checked. Never use generic wording such as "without prominent signs" to dismiss subtle details. Only return Healthy Skin when all four angles are detailed enough to verify the skin is clear and even-toned.',
     'First confirm that a clear human face is visible. If no clear face is visible, set faceDetected to false, detectedIllness to "Healthy Skin", confidence to 0, and provide a helpful retake instruction in observations.',
     'Return only the requested JSON. This is a non-diagnostic visual estimate, not medical advice.',
   ].join(' ');
@@ -200,63 +249,83 @@ const analyzeFaceImages = async (images) => {
     },
   };
 
-  let response;
   let usedModel = MODEL;
-  try {
+  const generateAnalysis = async (analysisRequest) => {
     try {
-      response = await generateContentWithRetries(MODEL, request);
-    } catch (primaryError) {
-      if (!FALLBACK_MODEL || !isTransientProviderError(primaryError)) {
-        throw primaryError;
-      }
-
-      usedModel = FALLBACK_MODEL;
-      console.warn(
-        `Gemini model ${MODEL} remains overloaded; switching to ${FALLBACK_MODEL}.`
+      const generated = await generateAnalysisWithFallback(analysisRequest);
+      usedModel = generated.model;
+      return generated.response;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      const isTimeout =
+        error?.name === 'TimeoutError' ||
+        error?.name === 'AbortError' ||
+        /\btime(?:d?\s*out|out)\b/i.test(errorMessage);
+      const isOverloaded = isTransientProviderError(error);
+      const providerStatus = getProviderStatus(error);
+      const wrappedError = createError(
+        isTimeout ? 504 : isOverloaded ? 503 : 502,
+        isTimeout
+          ? 'Gemini analysis timed out. Please retry with clear photos and a stable connection.'
+          : isOverloaded
+            ? 'Gemini is experiencing high demand. Please retry shortly.'
+            : 'Gemini skin analysis is temporarily unavailable.'
       );
-      response = await generateContentWithRetries(FALLBACK_MODEL, request);
+      wrappedError.providerStatus = providerStatus;
+      wrappedError.cause = error;
+      console.error('Gemini analysis provider request failed:', {
+        model: usedModel,
+        providerStatus,
+        message: errorMessage,
+      });
+      throw wrappedError;
     }
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    const isTimeout =
-      error?.name === 'TimeoutError' ||
-      error?.name === 'AbortError' ||
-      /\btime(?:d?\s*out|out)\b/i.test(errorMessage);
-    const isOverloaded = isTransientProviderError(error);
-    const providerStatus = getProviderStatus(error);
-    const wrappedError = createError(
-      isTimeout ? 504 : isOverloaded ? 503 : 502,
-      isTimeout
-        ? 'Gemini analysis timed out. Please retry with clear photos and a stable connection.'
-        : isOverloaded
-          ? 'Gemini is experiencing high demand. Please retry shortly.'
-          : 'Gemini skin analysis is temporarily unavailable.'
-    );
-    wrappedError.providerStatus = providerStatus;
-    wrappedError.cause = error;
-    console.error('Gemini analysis provider request failed:', {
-      model: usedModel,
-      providerStatus,
-      message: errorMessage,
-    });
-    throw wrappedError;
-  }
+  };
 
-  let result;
-  try {
-    if (typeof response.text !== 'string') {
-      throw new Error('Gemini response did not contain text.');
+  const firstResult = validateResult(
+    parseAnalysisResponse(await generateAnalysis(request))
+  );
+  let result = firstResult;
+
+  if (
+    firstResult.faceDetected &&
+    firstResult.detectedIllness === 'Healthy Skin' &&
+    !hasDetailedHealthyEvidence(firstResult.observations)
+  ) {
+    const focusedReviewPrompt = [
+      prompt,
+      'Independently re-check these same images; do not assume the previous Healthy Skin result was correct.',
+      'Specifically inspect for tiny black dots, blackheads, visible pores, and small spots on the nose and both cheeks. Do not dismiss anything as not prominent. If any sign is visible, select its matching category and name the exact area.',
+      'If returning Healthy Skin, explicitly state that you checked for black dots/blackheads or visible pores and describe the forehead, cheeks, nose, and chin. If the image detail is insufficient to verify this, keep Healthy Skin but use low confidence and state that a closer, brighter retake is needed.',
+    ].join(' ');
+    const focusedReviewRequest = {
+      ...request,
+      contents: [
+        {
+          ...request.contents[0],
+          parts: [{ text: focusedReviewPrompt }, ...imageParts],
+        },
+      ],
+    };
+    const reviewedResult = validateResult(
+      parseAnalysisResponse(await generateAnalysis(focusedReviewRequest))
+    );
+
+    if (
+      reviewedResult.faceDetected &&
+      reviewedResult.detectedIllness === 'Healthy Skin' &&
+      !hasDetailedHealthyEvidence(reviewedResult.observations)
+    ) {
+      result = {
+        ...reviewedResult,
+        needsRetake: true,
+        confidence: Math.min(reviewedResult.confidence, 0.3),
+        observations:
+          'The face is visible, but the captured detail was not clear enough to reliably check for small dots or blackheads. Retake all four views closer to the camera in bright, even light.',
+      };
+    } else {
+      result = reviewedResult;
     }
-
-    const responseText = response.text.trim();
-    const fencedJson = responseText.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-    result = JSON.parse(fencedJson ? fencedJson[1].trim() : responseText);
-  } catch (error) {
-    console.error(
-      'Could not parse Gemini skin analysis response:',
-      error instanceof Error ? error.message : String(error)
-    );
-    throw createError(502, 'Gemini returned an unreadable skin analysis response.');
   }
 
   if (process.env.NODE_ENV !== 'production') {
@@ -283,7 +352,7 @@ const analyzeFaceImages = async (images) => {
     console.log('Gemini analysis response:', JSON.stringify(debugResponse));
   }
 
-  return validateResult(result);
+  return result;
 };
 
 module.exports = { analyzeFaceImages };

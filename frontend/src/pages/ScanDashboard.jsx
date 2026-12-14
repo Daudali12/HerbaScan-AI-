@@ -58,6 +58,8 @@ export default function ScanDashboard() {
 
       if (!data.faceDetected) {
         setResultType('no-face');
+      } else if (data.needsRetake) {
+        setResultType('needs-retake');
       } else if (data.detectedIllness === 'Healthy Skin') {
         setResultType('healthy');
       } else {
@@ -173,6 +175,18 @@ export default function ScanDashboard() {
         <section className="analysis-result result-retry" role="status">
           <CircleAlert size={21} />
           <div><p className="card-overline">FACE NOT CLEARLY VISIBLE</p><h3>Let’s try those photos again</h3><p>{analysis.observations}</p></div>
+          <button className="button button-quiet" type="button" onClick={() => resetScan()}><RotateCcw size={15} /> Retake</button>
+        </section>
+      )}
+
+      {analysis && resultType === 'needs-retake' && (
+        <section className="analysis-result result-retry" role="status">
+          <CircleAlert size={21} />
+          <div>
+            <p className="card-overline">SKIN DETAILS NOT CLEAR ENOUGH</p>
+            <h3>Please retake in brighter light</h3>
+            <p>{analysis.observations}</p>
+          </div>
           <button className="button button-quiet" type="button" onClick={() => resetScan()}><RotateCcw size={15} /> Retake</button>
         </section>
       )}

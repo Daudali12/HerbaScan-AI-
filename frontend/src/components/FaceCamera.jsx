@@ -127,7 +127,7 @@ export default function FaceCamera({ onImagesChange }) {
         <div>
           <p className="card-overline">FOUR-ANGLE CAPTURE</p>
           <h2>Find a clear, comfortable light</h2>
-          <p className="face-camera-subtitle">Follow each prompt. Keep your face relaxed and centered in the frame.</p>
+          <p className="face-camera-subtitle">Follow each prompt. Use bright, even light and move close enough for skin detail while keeping your full face in frame.</p>
         </div>
         <span className="camera-count">{capturedCount}<span> / 4</span></span>
       </div>
