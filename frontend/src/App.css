@@ -515,11 +515,18 @@ button { color: inherit; }
 
 .usage-guide-card { overflow: hidden; border: 1px solid rgba(206, 232, 205, 0.13); border-radius: 20px; background: linear-gradient(145deg, rgba(28, 43, 35, 0.91), rgba(15, 24, 19, 0.9)); box-shadow: 0 22px 65px rgba(0, 0, 0, 0.21), inset 0 1px 0 rgba(245, 255, 242, 0.035); }
 .usage-guide-heading { display: flex; align-items: center; gap: 14px; padding: 23px 24px; border-bottom: 1px solid rgba(213, 230, 211, 0.08); }
+.usage-guide-heading > div { min-width: 0; flex: 1; }
 .usage-guide-icon { display: grid; width: 46px; height: 46px; flex: 0 0 auto; place-items: center; color: var(--green); border: 1px solid rgba(185, 225, 148, 0.2); border-radius: 15px; background: rgba(159, 207, 120, 0.09); }
 .usage-guide-heading .eyebrow { margin-bottom: 6px; color: #9eb28f; font-size: 8px; }
 .usage-guide-heading h2 { margin: 0; color: #eaf1e7; font-size: 21px; font-weight: 600; letter-spacing: -0.5px; }
+.usage-guide-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.homemade-toggle { min-height: 29px; padding: 0 9px; color: #c3d9b2; font-size: 8px; }
 .usage-guide-condition { margin: 5px 0 0; color: #9ca99e; font-size: 10px; text-transform: capitalize; }
 .usage-guide-condition span { margin: 0 4px; color: #748378; }
+.homemade-preparation-panel { padding: 17px 24px; border-bottom: 1px solid rgba(213, 230, 211, 0.08); background: rgba(157, 203, 121, 0.045); }
+.homemade-preparation-panel h3 { margin: 0 0 10px; color: #d7e8ca; font-size: 11px; }
+.homemade-preparation-panel ol, .guide-step-list { display: grid; gap: 7px; margin: 0; padding-left: 19px; color: #a7b5a9; font-size: 9px; line-height: 1.65; }
+.homemade-preparation-note { margin: 11px 0 0; color: #b7a577; font-size: 9px; line-height: 1.55; }
 .allergy-verification { display: grid; gap: 10px; padding: 18px 24px; border-bottom: 1px solid rgba(213, 230, 211, 0.08); background: rgba(157, 203, 121, 0.035); }
 .verification-title { display: flex; align-items: center; gap: 8px; color: #cce4b8; font-size: 11px; }
 .verification-title svg { color: var(--green); }
@@ -543,6 +550,20 @@ button { color: inherit; }
 .guide-avoid > p { color: #c3ad8b; }
 .guide-times { display: flex; flex-wrap: wrap; gap: 7px; }
 .guide-times > span { padding: 6px 9px; color: #d4e4cb; border: 1px solid rgba(173, 214, 143, 0.14); border-radius: 8px; background: rgba(157, 203, 121, 0.06); font-size: 10px; font-weight: 600; }
+.reminder-times-editor { display: grid; gap: 9px; margin-top: 13px; padding: 11px; border: 1px solid rgba(173, 214, 143, 0.1); border-radius: 10px; background: rgba(6, 13, 9, 0.22); }
+.reminder-times-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.reminder-times-heading strong { color: #c5d8bc; font-size: 9px; font-weight: 650; }
+.reminder-times-heading > span { color: #7f9084; font-size: 8px; }
+.reminder-time-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 7px; }
+.reminder-time-input-row { display: flex; align-items: center; gap: 5px; }
+.reminder-time-input-row input { width: 100%; min-width: 0; min-height: 31px; padding: 0 7px; color: #dce8d8; border: 1px solid rgba(207, 228, 205, 0.12); border-radius: 7px; background: rgba(13, 22, 16, 0.8); color-scheme: dark; font: inherit; font-size: 9px; }
+.reminder-time-remove { display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; color: #b8978e; border: 1px solid rgba(205, 111, 96, 0.12); border-radius: 7px; background: rgba(205, 111, 96, 0.04); cursor: pointer; }
+.reminder-time-remove:disabled { opacity: 0.4; cursor: not-allowed; }
+.reminder-time-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.reminder-time-actions .button { min-height: 29px; font-size: 8px; }
+.reminder-times-editor > small { color: #7f9084; font-size: 8px; line-height: 1.5; }
+.reminder-time-saved { margin: 0; color: #bfe0a8; font-size: 9px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .guide-detail-copy { color: #7f8e83 !important; font-size: 9px !important; }
 .guide-inline-label { color: #d3e2cf; }
 .course-duration { display: block; color: #d2e7c1; font-size: 18px; font-weight: 600; }

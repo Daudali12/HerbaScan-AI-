@@ -4,6 +4,9 @@ const Reminder = require('../models/Reminder');
 const ScanHistory = require('../models/ScanHistory');
 const { analyzeFaceImages } = require('../services/geminiService');
 
+const REMINDER_TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const MAX_REMINDER_TIMES = 6;
+
 const createError = (statusCode, message) =>
   Object.assign(new Error(message), { statusCode });
 
@@ -185,9 +188,46 @@ const toggleReminder = async (req, res) => {
   return res.json({ reminder });
 };
 
+const updateReminderTimes = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    throw createError(400, 'Invalid reminder ID.');
+  }
+
+  const { reminderTimes } = req.body || {};
+  if (
+    !Array.isArray(reminderTimes) ||
+    reminderTimes.length === 0 ||
+    reminderTimes.length > MAX_REMINDER_TIMES ||
+    reminderTimes.some(
+      (time) => typeof time !== 'string' || !REMINDER_TIME_PATTERN.test(time)
+    ) ||
+    new Set(reminderTimes).size !== reminderTimes.length
+  ) {
+    throw createError(
+      400,
+      `Provide 1 to ${MAX_REMINDER_TIMES} unique reminder times in HH:mm format.`
+    );
+  }
+
+  const reminder = await Reminder.findOne({
+    _id: req.params.id,
+    userId: req.user._id,
+  });
+
+  if (!reminder) {
+    throw createError(404, 'Reminder not found.');
+  }
+
+  reminder.reminderTimes = [...reminderTimes].sort();
+  await reminder.save();
+
+  return res.json({ reminder });
+};
+
 module.exports = {
   analyzeFace,
   generatePrescription,
   getPrescriptionHistory,
   toggleReminder,
+  updateReminderTimes,
 };

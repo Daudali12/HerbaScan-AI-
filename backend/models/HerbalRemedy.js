@@ -31,6 +31,14 @@ const herbalRemedySchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    homemadeSteps: {
+      type: [String],
+      default: [],
+    },
+    detailedUsageSteps: {
+      type: [String],
+      default: [],
+    },
     dosageQuantity: {
       type: String,
       required: true,

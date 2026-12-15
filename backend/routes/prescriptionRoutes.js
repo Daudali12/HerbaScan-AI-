@@ -12,5 +12,10 @@ router.patch(
   protect,
   prescriptionController.toggleReminder
 );
+router.patch(
+  '/reminders/:id/times',
+  protect,
+  prescriptionController.updateReminderTimes
+);
 
 module.exports = router;

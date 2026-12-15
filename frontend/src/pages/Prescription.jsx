@@ -61,6 +61,7 @@ export default function Prescription() {
   const [actionNotice, setActionNotice] = useState('');
   const [switchingRemedy, setSwitchingRemedy] = useState(false);
   const [togglingReminderId, setTogglingReminderId] = useState('');
+  const [savingReminderTimesId, setSavingReminderTimesId] = useState('');
 
   const loadHistory = useCallback(async () => {
     setHistoryLoading(true);
@@ -185,6 +186,37 @@ export default function Prescription() {
     }
   };
 
+  const handleSaveReminderTimes = async (reminderId, reminderTimes) => {
+    setSavingReminderTimesId(reminderId);
+    setActionError('');
+    setActionNotice('');
+
+    try {
+      const { data } = await api.patch(
+        `/prescriptions/reminders/${reminderId}/times`,
+        { reminderTimes }
+      );
+      const updatedReminder = data.reminder;
+      setReminders((current) => {
+        const found = current.some((entry) => getId(entry._id) === reminderId);
+        return found
+          ? current.map((entry) => getId(entry._id) === reminderId ? updatedReminder : entry)
+          : [...current, updatedReminder];
+      });
+      if (getId(reminder?._id) === reminderId) setReminder(updatedReminder);
+      setActionNotice('Your reminder times were saved and the email schedule was updated.');
+      return true;
+    } catch (error) {
+      setActionError(
+        error.response?.data?.message ||
+          'Could not save your reminder times. Please try again.'
+      );
+      return false;
+    } finally {
+      setSavingReminderTimesId('');
+    }
+  };
+
   const activeReminders = reminders.filter((entry) => entry.isActive);
   const pausedReminders = reminders.filter((entry) => !entry.isActive);
 
@@ -219,6 +251,8 @@ export default function Prescription() {
             reminder={reminder}
             userAllergies={userAllergies}
             userEmail={user?.email || ''}
+            onSaveReminderTimes={handleSaveReminderTimes}
+            savingReminderTimesId={savingReminderTimesId}
           />
           <div className="remedy-alternatives">
             <p>Want a different option for {detectedIllness || remedy.illness}?</p>

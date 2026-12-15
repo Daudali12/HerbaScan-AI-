@@ -1,4 +1,16 @@
-import { AlertTriangle, Check, Clock3, Leaf, Mail, ShieldCheck } from 'lucide-react';
+import {
+  AlertTriangle,
+  BookOpen,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Clock3,
+  Leaf,
+  Mail,
+  ShieldCheck,
+} from 'lucide-react';
+import { useState } from 'react';
+import ReminderTimesEditor from './ReminderTimesEditor';
 
 function formatTime(value) {
   const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value || '');
@@ -25,16 +37,27 @@ export default function UsageGuideCard({
   reminder,
   userAllergies = [],
   userEmail = '',
+  onSaveReminderTimes,
+  savingReminderTimesId = '',
 }) {
+  const [showHomemadeSteps, setShowHomemadeSteps] = useState(false);
   if (!remedy) return null;
 
   const applicationTimes = reminder?.reminderTimes?.length
     ? reminder.reminderTimes
     : remedy.applicationTimes || [];
+  const homemadeSteps = Array.isArray(remedy.homemadeSteps)
+    ? remedy.homemadeSteps
+    : [];
+  const detailedUsageSteps = Array.isArray(remedy.detailedUsageSteps) &&
+    remedy.detailedUsageSteps.length
+    ? remedy.detailedUsageSteps
+    : [remedy.usageInstructions].filter(Boolean);
   const duration = Number(remedy.durationMonths);
   const durationLabel = `${duration} ${duration === 1 ? 'Month' : 'Months'}`;
   const reminderIsActive = Boolean(reminder?.isActive);
   const reminderIsPaused = Boolean(reminder && !reminder.isActive);
+  const reminderId = reminder?._id ? String(reminder._id) : '';
 
   return (
     <article className="usage-guide-card">
@@ -42,12 +65,40 @@ export default function UsageGuideCard({
         <span className="usage-guide-icon"><Leaf size={21} /></span>
         <div>
           <p className="eyebrow">YOUR HERBAL CARE GUIDE</p>
-          <h2>{remedy.herbName}</h2>
+          <div className="usage-guide-title-row">
+            <h2>{remedy.herbName}</h2>
+            <button
+              type="button"
+              className="button button-quiet button-small homemade-toggle"
+              onClick={() => setShowHomemadeSteps((current) => !current)}
+              aria-expanded={showHomemadeSteps}
+            >
+              <BookOpen size={14} />
+              How to Make at Home
+              {showHomemadeSteps ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </button>
+          </div>
           <p className="usage-guide-condition">
             For {remedy.illness} <span>·</span> {remedy.severity || 'mild'} appearance
           </p>
         </div>
       </header>
+
+      {showHomemadeSteps && (
+        <section className="homemade-preparation-panel">
+          <h3>How to Make at Home</h3>
+          {homemadeSteps.length ? (
+            <ol>
+              {homemadeSteps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
+            </ol>
+          ) : (
+            <p>Preparation instructions are not available for this catalogue entry.</p>
+          )}
+          <p className="homemade-preparation-note">
+            These notes are preparation guidance only, not a proven treatment. Follow the safety and clinician-review instructions below.
+          </p>
+        </section>
+      )}
 
       <section className="allergy-verification">
         <div className="verification-title"><ShieldCheck size={17} /><strong>Allergy-safe match</strong></div>
@@ -79,6 +130,13 @@ export default function UsageGuideCard({
             </div>
           ) : <p className="guide-muted">No application times are set.</p>}
           <p className="guide-detail-copy">Follow these times consistently during your course.</p>
+          {reminder && (
+            <ReminderTimesEditor
+              reminder={reminder}
+              onSave={onSaveReminderTimes}
+              isSaving={savingReminderTimesId === reminderId}
+            />
+          )}
         </section>
 
         <section className="guide-detail guide-avoid">
@@ -87,9 +145,14 @@ export default function UsageGuideCard({
         </section>
 
         <section className="guide-detail">
-          <div className="guide-detail-title"><Leaf size={16} /><h3>How to use</h3></div>
+          <div className="guide-detail-title"><Leaf size={16} /><h3>How to Use (Step-by-Step)</h3></div>
           <p><strong className="guide-inline-label">Amount:</strong> {remedy.dosageQuantity}</p>
-          <p>{remedy.usageInstructions}</p>
+          {detailedUsageSteps.length ? (
+            <ol className="guide-step-list">
+              {detailedUsageSteps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}
+            </ol>
+          ) : <p>{remedy.usageInstructions}</p>}
+          {remedy.usageInstructions && <p className="guide-detail-copy">{remedy.usageInstructions}</p>}
         </section>
 
         <section className="guide-detail">
