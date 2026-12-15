@@ -57,19 +57,24 @@ const startReminderCron = () => {
               console.warn(
                 `Email delivery skipped for reminder ${reminder._id}.`
               );
+            } else if (result && result.sent) {
+              console.log(
+                `Reminder email accepted by SendGrid for reminder ${reminder._id} at ${scheduledTime}.`
+              );
             }
           } catch (error) {
             const errorMessage =
               error instanceof Error ? error.message : String(error);
-            if (
-              error?.code === 'EAUTH' ||
-              /application-specific password required|invalid login/i.test(errorMessage)
-            ) {
+            const providerStatus = Number(error?.response?.statusCode);
+            if (providerStatus === 401 || providerStatus === 403) {
               console.error(
-                `Reminder ${reminder._id} email authentication failed. Set EMAIL_PASS to a valid Gmail App Password and restart the backend.`
+                `SendGrid rejected reminder ${reminder._id}. Check the SENDGRID_API_KEY permissions and that SENDGRID_FROM_EMAIL is an authenticated sender.`
               );
             } else {
-              console.error(`Failed to send reminder ${reminder._id}:`, errorMessage);
+              console.error(
+                `Failed to send reminder ${reminder._id} through SendGrid:`,
+                errorMessage
+              );
             }
           }
         })

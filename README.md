@@ -13,8 +13,10 @@ herbascan-ai/
 │   │   │   ├── AllergyBanner.jsx   # Face scan se pehle saved allergies show karne ke liye
 │   │   │   ├── FaceCamera.jsx      # Webcam + face & illness detection
 │   │   │   ├── ConfirmModal.jsx    # User se illness confirm karne ke liye
-│   │   │   └── UsageGuideCard.jsx  # Usage instructions + email reminder status
+│   │   │   ├── BrowserReminderManager.jsx # Local browser notifications
+│   │   │   └── UsageGuideCard.jsx  # Usage instructions + reminder schedule
 │   │   ├── pages/
+│   │   │   ├── LandingPage.jsx     # Public landing page before sign in
 │   │   │   ├── Login.jsx
 │   │   │   ├── Register.jsx        # Sign up ke waqt initial skin allergies input
 │   │   │   ├── AllergyProfile.jsx  # Saved allergies edit/update karne ke liye
@@ -54,7 +56,7 @@ herbascan-ai/
 │   │   └── emailService.js         # Email delivery
 │   ├── data/
 │   │   └── seedRemedies.js         # Initial herbal remedies
-│   ├── .env                        # PORT, MONGO_URI, JWT_SECRET, EMAIL_USER, EMAIL_PASS
+│   ├── .env                        # PORT, MONGO_URI, JWT_SECRET, SENDGRID_API_KEY, SENDGRID_FROM_EMAIL
 │   ├── server.js                   # Express app + reminder scheduler startup
 │   └── package.json
 │
@@ -63,9 +65,27 @@ herbascan-ai/
 
 ## Main flow
 
-1. User registers with skin allergies, or signs in to their existing account.
-2. The scan page displays saved allergies before the camera starts.
+1. Visitors arrive at the public landing page and choose to sign in or create an account.
+2. After signing in or registering with skin allergies, the scan page displays saved allergies before the camera starts.
 3. The camera analyzes the face and presents a possible skin condition.
 4. The user must confirm the condition before a prescription is generated.
 5. The backend filters remedies against the user's saved allergies and returns usage instructions.
-6. After the user confirms the prescription and reminder schedule, daily email reminders continue until the course ends.
+6. Browser reminders can notify the user at saved times while HerbaScan is open. Optional server email reminders require SendGrid setup below.
+
+## Browser reminders
+
+Browser reminders do not require an email provider or API key. On the prescription page, enable browser notifications and allow them in the browser prompt. The site must remain open, notifications must be allowed, and saved times use the device's local clock.
+
+## Optional SendGrid email setup
+
+1. Create a SendGrid API key with Mail Send permission and authenticate the sender email address or domain in SendGrid.
+2. Add the following values to `backend/.env`:
+
+   ```env
+   SENDGRID_API_KEY=your_sendgrid_api_key
+   SENDGRID_FROM_EMAIL=verified-sender@your-domain.com
+   ```
+
+3. Restart the backend. Reminder emails are sent through the SendGrid API to each reminder owner's registered account email.
+
+Keep the API key private and do not commit it. The previous Gmail `EMAIL_USER` and `EMAIL_PASS` settings are no longer used.

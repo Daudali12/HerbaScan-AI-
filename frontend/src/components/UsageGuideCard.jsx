@@ -6,7 +6,7 @@ import {
   ChevronUp,
   Clock3,
   Leaf,
-  Mail,
+  BellRing,
   ShieldCheck,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -36,7 +36,6 @@ export default function UsageGuideCard({
   remedy,
   reminder,
   userAllergies = [],
-  userEmail = '',
   onSaveReminderTimes,
   savingReminderTimesId = '',
 }) {
@@ -167,21 +166,21 @@ export default function UsageGuideCard({
         </section>
       </div>
 
-      <footer className={`email-schedule-status${reminderIsActive ? ' is-active' : ''}`}>
-        <Mail size={17} />
+      <footer className={`browser-schedule-status${reminderIsActive ? ' is-active' : ''}`}>
+        <BellRing size={17} />
         <div>
           <strong>
             {reminderIsActive
-              ? 'Daily email reminders are active'
+              ? 'Your reminder schedule is active'
               : reminderIsPaused
-                ? 'Email reminders are paused'
-                : 'No active email reminder'}
+                ? 'Your reminder schedule is paused'
+                : 'No active reminder schedule'}
           </strong>
           <p>
             {reminderIsActive
-              ? `Scheduled at ${applicationTimes.map(formatTime).join(' and ') || 'your application times'}${userEmail ? ` · sent to ${userEmail}` : ' · sent to your registered email'}.`
+              ? `Scheduled at ${applicationTimes.map(formatTime).join(' and ') || 'your application times'}. Browser alerts require permission and HerbaScan to stay open.`
               : reminderIsPaused
-                ? 'Resume this reminder from the reminder history below.'
+                ? 'Resume this schedule from the reminder history below.'
                 : 'There is no active schedule for this course.'}
           </p>
         </div>

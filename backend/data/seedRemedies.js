@@ -267,7 +267,7 @@ const seedRemedies = async () => {
           { illness: remedy.illness, herbName: remedy.herbName },
           { $set: remedy },
           {
-            new: true,
+            returnDocument: 'after',
             runValidators: true,
             setDefaultsOnInsert: true,
             upsert: true,

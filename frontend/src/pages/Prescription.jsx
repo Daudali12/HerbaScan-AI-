@@ -81,7 +81,7 @@ export default function Prescription() {
       const allReminders = [...data.reminders, ...(data.pausedReminders || [])];
       setReminders(allReminders);
 
-      if (!routeState.remedy && routeState.safeRemedyFound !== false) {
+      if (routeState.safeRemedyFound !== false) {
         const latestPrescription = data.scanHistory.find((entry) =>
           entry.userConfirmed &&
           entry.prescribedRemedyId &&
@@ -91,13 +91,19 @@ export default function Prescription() {
 
         if (latestPrescription) {
           const historyRemedy = latestPrescription.prescribedRemedyId;
-          const historyReminder = allReminders.find(
-            (entry) => getId(entry.remedyId) === getId(historyRemedy._id)
-          );
-          setRemedy(historyRemedy);
-          setReminder(historyReminder || null);
-          setDetectedIllness(latestPrescription.detectedIllness);
-          setUserAllergies(user?.allergies || []);
+          const routeRemedyMatches =
+            !routeState.remedy ||
+            getId(routeState.remedy._id) === getId(historyRemedy._id);
+
+          if (routeRemedyMatches) {
+            const historyReminder = allReminders.find(
+              (entry) => getId(entry.remedyId) === getId(historyRemedy._id)
+            );
+            setRemedy(historyRemedy);
+            setReminder(historyReminder || null);
+            setDetectedIllness(latestPrescription.detectedIllness);
+            setUserAllergies(user?.allergies || []);
+          }
         }
       }
     } catch (error) {
@@ -176,8 +182,8 @@ export default function Prescription() {
       if (getId(reminder?._id) === reminderId) setReminder(updatedReminder);
       setActionNotice(
         updatedReminder.isActive
-          ? 'Email reminders resumed.'
-          : 'Email reminders paused.'
+          ? 'Reminder schedule resumed.'
+          : 'Reminder schedule paused.'
       );
     } catch (error) {
       setActionError(error.response?.data?.message || 'Could not update this reminder. Please try again.');
@@ -204,7 +210,7 @@ export default function Prescription() {
           : [...current, updatedReminder];
       });
       if (getId(reminder?._id) === reminderId) setReminder(updatedReminder);
-      setActionNotice('Your reminder times were saved and the email schedule was updated.');
+      setActionNotice('Your reminder times were saved.');
       return true;
     } catch (error) {
       setActionError(
@@ -227,7 +233,7 @@ export default function Prescription() {
       <header className="prescription-intro">
         <p className="eyebrow"><span className="eyebrow-dot" /> YOUR PERSONAL CARE PLAN</p>
         <h1>Herbal care, <span>made clear.</span></h1>
-        <p>Review your allergy-checked remedy, application guide, and email reminder schedule.</p>
+        <p>Review your allergy-checked remedy, application guide, and browser reminder schedule.</p>
       </header>
 
       {noSafeMatch && (
@@ -282,7 +288,7 @@ export default function Prescription() {
         <div className="history-section-heading">
           <div>
             <p className="eyebrow">YOUR ROUTINE</p>
-            <h2 id="reminder-history-title"><Clock3 size={19} /> Email reminders</h2>
+            <h2 id="reminder-history-title"><Clock3 size={19} /> Reminder schedule</h2>
           </div>
           <span className="history-count">{activeReminders.length} active</span>
         </div>
@@ -299,7 +305,7 @@ export default function Prescription() {
             ))}
           </div>
         ) : !historyLoading && (
-          <p className="history-empty">No active email reminders. A reminder is created when a safe remedy is prescribed.</p>
+          <p className="history-empty">No active reminders. A reminder is created when a safe remedy is prescribed.</p>
         )}
 
         {pausedReminders.length > 0 && (
@@ -397,7 +403,7 @@ function ReminderRow({ reminder, isBusy, onToggle }) {
         className="button button-quiet button-small reminder-toggle"
         onClick={() => onToggle(reminder)}
         disabled={isBusy}
-        aria-label={`${reminder.isActive ? 'Pause' : 'Resume'} email reminders for ${reminder.herbName}`}
+        aria-label={`${reminder.isActive ? 'Pause' : 'Resume'} reminders for ${reminder.herbName}`}
       >
         {isBusy
           ? <LoaderCircle className="spin" size={14} />

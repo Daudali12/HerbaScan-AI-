@@ -1,8 +1,10 @@
 import { AlertCircle, LoaderCircle } from 'lucide-react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import BrowserReminderManager from './components/BrowserReminderManager';
 import Navbar from './components/Navbar';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AllergyProfile from './pages/AllergyProfile';
+import LandingPage from './pages/LandingPage';
 import Login from './pages/Login';
 import Prescription from './pages/Prescription';
 import Register from './pages/Register';
@@ -44,19 +46,14 @@ function PublicRoute({ children }) {
   return children;
 }
 
-function HomeRedirect() {
-  const { user, loading } = useAuth();
-  if (loading) return <PageLoading />;
-  return <Navigate to={user ? '/scan' : '/login'} replace />;
-}
-
 function AppLayout() {
   return (
     <>
       <Navbar />
       <div className="app-content">
+        <BrowserReminderManager />
         <Routes>
-          <Route path="/" element={<HomeRedirect />} />
+          <Route path="/" element={<PublicRoute><LandingPage /></PublicRoute>} />
           <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
           <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
           <Route path="/scan" element={<ProtectedRoute><ScanDashboard /></ProtectedRoute>} />

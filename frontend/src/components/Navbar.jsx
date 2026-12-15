@@ -1,20 +1,28 @@
 import { ClipboardList, Leaf, LogOut } from 'lucide-react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const isLandingPage = pathname === '/';
+  const isAuthPage = pathname === '/login' || pathname === '/register';
+  const headerClass = [
+    'site-header',
+    isLandingPage && 'landing-header',
+    isAuthPage && 'auth-header',
+  ].filter(Boolean).join(' ');
 
   const handleLogout = () => {
     logout();
-    navigate('/login', { replace: true });
+    navigate('/', { replace: true });
   };
 
   return (
-    <header className="site-header">
+    <header className={headerClass}>
       <div className="header-inner">
-        <Link className="brand" to={user ? '/scan' : '/login'} aria-label="HerbaScan AI home">
+        <Link className="brand" to={user ? '/scan' : '/'} aria-label="HerbaScan AI home">
           <span className="brand-mark"><Leaf size={19} strokeWidth={2.2} /></span>
           <span>herba<span className="brand-light">scan</span><sup>AI</sup></span>
         </Link>
@@ -43,10 +51,11 @@ export default function Navbar() {
             </>
           ) : (
             <>
+              {isLandingPage && <a className="nav-link landing-nav-how" href="#how-it-works">How it works</a>}
               <NavLink to="/login" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
                 Sign in
               </NavLink>
-              <Link className="button button-small button-primary" to="/register">Create account</Link>
+              <Link className="button button-small button-primary landing-nav-cta" to="/register">Create account</Link>
             </>
           )}
         </nav>

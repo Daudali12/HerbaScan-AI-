@@ -112,7 +112,7 @@ export default function ReminderTimesEditor({
       </div>
 
       {savedMessage && <p className="reminder-time-saved" role="status">{savedMessage}</p>}
-      <small>Choose 1–6 unique times. Emails use the scheduler server’s local clock.</small>
+      <small>Choose 1–6 unique times. Browser alerts use this device’s local time while HerbaScan is open.</small>
     </section>
   );
 }

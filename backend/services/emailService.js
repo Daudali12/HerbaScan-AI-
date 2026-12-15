@@ -1,28 +1,20 @@
-const nodemailer = require('nodemailer');
+const sgMail = require('@sendgrid/mail');
 
-const emailUser = (process.env.EMAIL_USER || '').trim();
-const emailPass = (process.env.EMAIL_PASS || '').replace(/\s/g, '');
+const sendGridApiKey = (process.env.SENDGRID_API_KEY || '').trim();
+const sendGridFromEmail = (process.env.SENDGRID_FROM_EMAIL || '').trim();
 const isPlaceholder = (value) =>
   !value || /(your_|placeholder|example\.com|change.?me)/i.test(value);
+const emailAddressPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const emailConfigured =
+  !isPlaceholder(sendGridApiKey) &&
+  !isPlaceholder(sendGridFromEmail) &&
+  emailAddressPattern.test(sendGridFromEmail);
 
-const emailConfigured = !isPlaceholder(emailUser) && !isPlaceholder(emailPass);
-const transporter = emailConfigured
-  ? nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: emailUser,
-        pass: emailPass,
-      },
-    })
-  : null;
-
-if (!emailConfigured) {
+if (emailConfigured) {
+  sgMail.setApiKey(sendGridApiKey);
+} else {
   console.warn(
-    'Email reminders are disabled. Configure EMAIL_USER and EMAIL_PASS with valid Gmail credentials.'
-  );
-} else if (!/^[A-Za-z0-9]{16}$/.test(emailPass)) {
-  console.warn(
-    'EMAIL_PASS does not match the usual 16-character Gmail App Password format. Confirm it is an App Password, not your Gmail account password.'
+    'Email reminders are disabled. Configure SENDGRID_API_KEY and SENDGRID_FROM_EMAIL with a SendGrid API key and authenticated sender.'
   );
 }
 
@@ -47,7 +39,7 @@ const sendHerbalReminderEmail = async ({
   usageInstructions,
   scheduledTime,
 }) => {
-  if (!transporter) {
+  if (!emailConfigured) {
     return { sent: false, skipped: true };
   }
 
@@ -76,13 +68,19 @@ const sendHerbalReminderEmail = async ({
   </body>
 </html>`;
 
-  return transporter.sendMail({
-    from: emailUser,
+  const [response] = await sgMail.send({
+    from: sendGridFromEmail,
     to,
     subject: 'Your HerbaScan reminder',
     text,
     html,
   });
+
+  if (!Number.isInteger(response?.statusCode) || response.statusCode < 200 || response.statusCode >= 300) {
+    throw new Error('SendGrid did not accept the reminder email.');
+  }
+
+  return { sent: true, statusCode: response.statusCode };
 };
 
 module.exports = { sendHerbalReminderEmail };
