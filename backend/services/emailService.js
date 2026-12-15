@@ -1,7 +1,7 @@
 const nodemailer = require('nodemailer');
 
 const emailUser = (process.env.EMAIL_USER || '').trim();
-const emailPass = (process.env.EMAIL_PASS || '').trim();
+const emailPass = (process.env.EMAIL_PASS || '').replace(/\s/g, '');
 const isPlaceholder = (value) =>
   !value || /(your_|placeholder|example\.com|change.?me)/i.test(value);
 
@@ -19,6 +19,10 @@ const transporter = emailConfigured
 if (!emailConfigured) {
   console.warn(
     'Email reminders are disabled. Configure EMAIL_USER and EMAIL_PASS with valid Gmail credentials.'
+  );
+} else if (!/^[A-Za-z0-9]{16}$/.test(emailPass)) {
+  console.warn(
+    'EMAIL_PASS does not match the usual 16-character Gmail App Password format. Confirm it is an App Password, not your Gmail account password.'
   );
 }
 

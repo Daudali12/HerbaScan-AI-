@@ -59,10 +59,18 @@ const startReminderCron = () => {
               );
             }
           } catch (error) {
-            console.error(
-              `Failed to send reminder ${reminder._id}:`,
-              error instanceof Error ? error.message : error
-            );
+            const errorMessage =
+              error instanceof Error ? error.message : String(error);
+            if (
+              error?.code === 'EAUTH' ||
+              /application-specific password required|invalid login/i.test(errorMessage)
+            ) {
+              console.error(
+                `Reminder ${reminder._id} email authentication failed. Set EMAIL_PASS to a valid Gmail App Password and restart the backend.`
+              );
+            } else {
+              console.error(`Failed to send reminder ${reminder._id}:`, errorMessage);
+            }
           }
         })
       );
