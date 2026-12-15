@@ -21,20 +21,31 @@ export default function Navbar() {
 
   return (
     <header className={headerClass}>
-      <div className="header-inner">
-        <Link className="brand" to={user ? '/scan' : '/'} aria-label="HerbaScan AI home">
-          <span className="brand-mark"><Leaf size={19} strokeWidth={2.2} /></span>
-          <span>herba<span className="brand-light">scan</span><sup>AI</sup></span>
-        </Link>
+      <div className={user ? 'header-inner header-inner-auth' : 'header-inner'}>
+        <div className="header-brand-row">
+          <Link className="brand" to={user ? '/scan' : '/'} aria-label="HerbaScan AI home">
+            <span className="brand-mark"><Leaf size={19} strokeWidth={2.2} /></span>
+            <span>herba<span className="brand-light">scan</span><sup>AI</sup></span>
+          </Link>
 
-        <nav className="main-nav" aria-label="Main navigation">
+          {user && (
+            <button className="button button-quiet nav-logout mobile-only-logout" onClick={handleLogout}>
+              <LogOut size={15} />
+              <span>Log out</span>
+            </button>
+          )}
+        </div>
+
+        <nav className={user ? 'main-nav main-nav-auth' : 'main-nav'} aria-label="Main navigation">
           {user ? (
             <>
               <NavLink to="/scan" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
-                Scan dashboard
+                <span className="nav-label-full">Scan dashboard</span>
+                <span className="nav-label-short">Scan</span>
               </NavLink>
               <NavLink to="/allergies" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
-                Allergy profile
+                <span className="nav-label-full">Allergy profile</span>
+                <span className="nav-label-short">Allergies</span>
               </NavLink>
               <NavLink
                 to="/prescription"
@@ -44,7 +55,7 @@ export default function Navbar() {
                 <ClipboardList size={15} />
                 <span>Care plan</span>
               </NavLink>
-              <button className="button button-quiet nav-logout" onClick={handleLogout}>
+              <button className="button button-quiet nav-logout desktop-only-logout" onClick={handleLogout}>
                 <LogOut size={16} />
                 <span>Log out</span>
               </button>
