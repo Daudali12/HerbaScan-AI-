@@ -992,7 +992,7 @@ button { color: inherit; }
 .reminder-time-actions .button { min-height: 29px; font-size: 8px; }
 .reminder-times-editor > small { color: #7f9084; font-size: 8px; line-height: 1.5; }
 .reminder-time-saved { margin: 0; color: #bfe0a8; font-size: 9px; }
-.browser-reminder-control { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; padding: 13px 15px; border: 1px solid rgba(173, 214, 143, 0.15); border-radius: 13px; background: rgba(25, 39, 30, 0.72); }
+.browser-reminder-control { display: flex; width: min(1020px, calc(100% - 48px)); align-items: center; gap: 12px; margin: 20px auto 0; padding: 14px 16px; border: 1px solid rgba(173, 214, 143, 0.15); border-radius: 14px; background: rgba(25, 39, 30, 0.72); }
 .browser-reminder-icon { display: grid; width: 35px; height: 35px; flex: 0 0 auto; place-items: center; color: #b7df8a; border: 1px solid rgba(173, 214, 143, 0.16); border-radius: 10px; background: rgba(157, 203, 121, 0.07); }
 .browser-reminder-copy { flex: 1; min-width: 0; }
 .browser-reminder-copy > strong { color: #d3e2cf; font-size: 10px; font-weight: 650; }
@@ -1071,7 +1071,10 @@ button { color: inherit; }
   .usage-guide-heading, .allergy-verification, .homemade-preparation-panel { padding-right: 16px; padding-left: 16px; }
   .usage-guide-grid { grid-template-columns: 1fr; }
   .guide-detail { min-height: 0; padding: 16px; }
-  .browser-reminder-control { flex-wrap: wrap; padding: 14px; }
+  .browser-reminder-control { width: calc(100% - 28px); flex-wrap: wrap; align-items: flex-start; gap: 12px; margin: 14px auto 0; padding: 14px; }
+  .browser-reminder-copy > strong { font-size: 13px; }
+  .browser-reminder-copy > p { font-size: 12px; line-height: 1.5; }
+  .browser-reminder-control .button,
   .browser-reminder-retry { width: 100%; }
   .browser-schedule-status { align-items: flex-start; padding: 13px; }
   .browser-schedule-status .reminder-status-pill { margin-left: auto; }
