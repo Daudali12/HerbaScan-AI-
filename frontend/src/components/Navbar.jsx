@@ -8,6 +8,7 @@ export default function Navbar() {
   const { pathname } = useLocation();
   const isLandingPage = pathname === '/';
   const isAuthPage = pathname === '/login' || pathname === '/register';
+  const isDashboardPage = pathname === '/scan';
   const headerClass = [
     'site-header',
     isLandingPage && 'landing-header',
@@ -48,10 +49,12 @@ export default function Navbar() {
               </NavLink>
             </nav>
 
-            <button className="button button-quiet nav-logout" onClick={handleLogout}>
-              <LogOut size={16} />
-              <span>Log out</span>
-            </button>
+            {isDashboardPage && (
+              <button className="button button-quiet nav-logout" onClick={handleLogout}>
+                <LogOut size={16} />
+                <span>Log out</span>
+              </button>
+            )}
           </>
         ) : (
           <nav className="main-nav" aria-label="Main navigation">

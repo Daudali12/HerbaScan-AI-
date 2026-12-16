@@ -432,13 +432,14 @@ button { color: inherit; }
   .header-inner, .site-footer { width: calc(100% - 28px); }
   .header-inner { height: auto; min-height: 62px; gap: 12px; padding: 12px 0; }
   .header-inner-auth { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 11px 12px; padding: 12px 0 13px; }
-  .header-inner-auth .brand { margin-right: 0; }
-  .header-inner-auth .nav-logout { margin-left: 0; min-height: 36px; padding: 0 12px; font-size: 12px; border-radius: 11px; }
+  .header-inner-auth .brand { grid-column: 1; grid-row: 1; margin-right: 0; }
+  .header-inner-auth .nav-logout { grid-column: 2; grid-row: 1; justify-self: end; width: auto; margin-left: 0; min-height: 36px; padding: 0 12px; font-size: 12px; border-radius: 11px; }
   .brand { flex-shrink: 0; gap: 8px; font-size: 16px; white-space: nowrap; }
   .brand-mark { width: 32px; height: 32px; }
   .main-nav { gap: 10px; }
   .main-nav-auth {
     grid-column: 1 / -1;
+    grid-row: 2;
     display: grid;
     width: 100%;
     grid-template-columns: repeat(3, minmax(0, 1fr));
