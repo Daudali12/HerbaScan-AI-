@@ -93,8 +93,12 @@ button { color: inherit; }
 .brand-light { color: #aaa3b6; font-weight: 450; }
 .brand sup { margin: -9px 0 0 1px; color: var(--green); font-size: 9px; letter-spacing: 0.5px; }
 
-.header-brand-row {
-  display: contents;
+.header-inner-auth .brand {
+  margin-right: auto;
+}
+
+.header-inner-auth .nav-logout {
+  margin-left: 26px;
 }
 
 .nav-label-short {
@@ -132,7 +136,6 @@ button { color: inherit; }
 .button-small { min-height: 38px; padding: 0 14px; border-radius: 11px; font-size: 12px; }
 .button-wide { width: 100%; }
 .nav-logout { min-height: 37px; padding: 0 12px; font-size: 12px; }
-.button.mobile-only-logout { display: none; }
 
 .app-content { min-height: calc(100vh - 138px); }
 .site-footer {
@@ -428,14 +431,14 @@ button { color: inherit; }
 @media (max-width: 640px) {
   .header-inner, .site-footer { width: calc(100% - 28px); }
   .header-inner { height: auto; min-height: 62px; gap: 12px; padding: 12px 0; }
-  .header-inner-auth { flex-direction: column; align-items: stretch; gap: 11px; padding: 12px 0 13px; }
-  .header-brand-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; }
-  .button.mobile-only-logout { display: inline-flex; min-height: 36px; padding: 0 12px; font-size: 12px; border-radius: 11px; }
-  .button.desktop-only-logout { display: none; }
+  .header-inner-auth { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 11px 12px; padding: 12px 0 13px; }
+  .header-inner-auth .brand { margin-right: 0; }
+  .header-inner-auth .nav-logout { margin-left: 0; min-height: 36px; padding: 0 12px; font-size: 12px; border-radius: 11px; }
   .brand { flex-shrink: 0; gap: 8px; font-size: 16px; white-space: nowrap; }
   .brand-mark { width: 32px; height: 32px; }
   .main-nav { gap: 10px; }
   .main-nav-auth {
+    grid-column: 1 / -1;
     display: grid;
     width: 100%;
     grid-template-columns: repeat(3, minmax(0, 1fr));

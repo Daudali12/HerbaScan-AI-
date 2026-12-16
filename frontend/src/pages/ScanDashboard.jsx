@@ -1,7 +1,6 @@
 import { ArrowRight, Check, CircleAlert, Leaf, LoaderCircle, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import AllergyBanner from '../components/AllergyBanner';
 import ConfirmModal from '../components/ConfirmModal';
 import FaceCamera from '../components/FaceCamera';
 import { useAuth } from '../context/AuthContext';
@@ -142,8 +141,6 @@ export default function ScanDashboard() {
         </div>
         <div className="welcome-mark"><Sparkles size={25} /></div>
       </section>
-
-      <AllergyBanner />
 
       <section className="scan-flow-section">
         <div className="section-title-row">

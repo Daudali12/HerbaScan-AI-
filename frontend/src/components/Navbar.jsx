@@ -22,23 +22,14 @@ export default function Navbar() {
   return (
     <header className={headerClass}>
       <div className={user ? 'header-inner header-inner-auth' : 'header-inner'}>
-        <div className="header-brand-row">
-          <Link className="brand" to={user ? '/scan' : '/'} aria-label="HerbaScan AI home">
-            <span className="brand-mark"><Leaf size={19} strokeWidth={2.2} /></span>
-            <span>herba<span className="brand-light">scan</span><sup>AI</sup></span>
-          </Link>
+        <Link className="brand" to={user ? '/scan' : '/'} aria-label="HerbaScan AI home">
+          <span className="brand-mark"><Leaf size={19} strokeWidth={2.2} /></span>
+          <span>herba<span className="brand-light">scan</span><sup>AI</sup></span>
+        </Link>
 
-          {user && (
-            <button className="button button-quiet nav-logout mobile-only-logout" onClick={handleLogout}>
-              <LogOut size={15} />
-              <span>Log out</span>
-            </button>
-          )}
-        </div>
-
-        <nav className={user ? 'main-nav main-nav-auth' : 'main-nav'} aria-label="Main navigation">
-          {user ? (
-            <>
+        {user ? (
+          <>
+            <nav className="main-nav main-nav-auth" aria-label="Main navigation">
               <NavLink to="/scan" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
                 <span className="nav-label-full">Scan dashboard</span>
                 <span className="nav-label-short">Scan</span>
@@ -55,21 +46,22 @@ export default function Navbar() {
                 <ClipboardList size={15} />
                 <span>Care plan</span>
               </NavLink>
-              <button className="button button-quiet nav-logout desktop-only-logout" onClick={handleLogout}>
-                <LogOut size={16} />
-                <span>Log out</span>
-              </button>
-            </>
-          ) : (
-            <>
-              {isLandingPage && <a className="nav-link landing-nav-how" href="#how-it-works">How it works</a>}
-              <NavLink to="/login" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
-                Sign in
-              </NavLink>
-              <Link className="button button-small button-primary landing-nav-cta" to="/register">Create account</Link>
-            </>
-          )}
-        </nav>
+            </nav>
+
+            <button className="button button-quiet nav-logout" onClick={handleLogout}>
+              <LogOut size={16} />
+              <span>Log out</span>
+            </button>
+          </>
+        ) : (
+          <nav className="main-nav" aria-label="Main navigation">
+            {isLandingPage && <a className="nav-link landing-nav-how" href="#how-it-works">How it works</a>}
+            <NavLink to="/login" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
+              Sign in
+            </NavLink>
+            <Link className="button button-small button-primary landing-nav-cta" to="/register">Create account</Link>
+          </nav>
+        )}
       </div>
     </header>
   );
